@@ -57,5 +57,10 @@ test('getRandomPersianWords filters by difficulty', () => {
   assert.ok(PERSIAN_WORD_BANK.length >= 1200, `Expected at least 1200 words, got ${PERSIAN_WORD_BANK.length}`);
   const uniqueWords = new Set(PERSIAN_WORD_BANK);
   assert.equal(uniqueWords.size, PERSIAN_WORD_BANK.length, `Duplicate words found in bank! Duplicate count: ${PERSIAN_WORD_BANK.length - uniqueWords.size}`);
+
+  for (const word of PERSIAN_WORD_BANK) {
+    assert.ok(!word.includes('\u200c'), `Word contains ZWNJ (نیم‌فاصله): ${word}`);
+    assert.ok(!/[a-zA-Z]/.test(word), `Word contains English characters: ${word}`);
+  }
 });
 
