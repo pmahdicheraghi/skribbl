@@ -33,6 +33,9 @@ export class Room {
   public hintIndicesToReveal: number[] = [];
   public revealedHintIndices: Set<number> = new Set();
 
+  private usedWords: Set<string> = new Set();
+  private suggestedWordsByPlayer: Map<string, Set<string>> = new Map();
+
   private timerInterval: NodeJS.Timeout | null = null;
   private stateChangeCallback?: () => void;
   private timerTickCallback?: (seconds: number) => void;
@@ -152,6 +155,8 @@ export class Room {
 
     this.currentRound = 1;
     this.currentDrawerIndex = 0;
+    this.usedWords.clear();
+    this.suggestedWordsByPlayer.clear();
     for (const p of this.players) {
       p.score = 0;
       p.hasGuessedCorrectly = false;
@@ -180,7 +185,29 @@ export class Room {
     const drawer = this.players[this.currentDrawerIndex];
     this.currentDrawerId = drawer ? drawer.id : null;
 
-    this.wordOptions = getRandomPersianWords(3, this.settings.customWords, this.settings.wordDifficulty);
+    const playerKey = drawer ? (drawer.token || drawer.id) : '';
+    const playerSuggested = playerKey ? this.suggestedWordsByPlayer.get(playerKey) : undefined;
+    const excludeForPlayer = new Set<string>(this.usedWords);
+    if (playerSuggested) {
+      for (const w of playerSuggested) excludeForPlayer.add(w);
+    }
+
+    const options = getRandomPersianWords(3, this.settings.customWords, this.settings.wordDifficulty, excludeForPlayer);
+    if (options.length < 3) {
+      const excludeUsedOnly = new Set<string>([...this.usedWords, ...options]);
+      options.push(...getRandomPersianWords(3 - options.length, this.settings.customWords, this.settings.wordDifficulty, excludeUsedOnly));
+    }
+    if (options.length < 3) {
+      options.push(...getRandomPersianWords(3 - options.length, this.settings.customWords, this.settings.wordDifficulty, options));
+    }
+    this.wordOptions = options;
+
+    if (playerKey) {
+      const set = playerSuggested ?? new Set<string>();
+      for (const w of options) set.add(w);
+      this.suggestedWordsByPlayer.set(playerKey, set);
+    }
+
     this.secondsLeft = 15;
 
     this.stateChangeCallback?.();
@@ -205,6 +232,7 @@ export class Room {
     this.clearTimer();
     this.canvasHistory = [];
     this.secretWord = word;
+    this.usedWords.add(word);
     this.state = 'DRAWING';
     this.secondsLeft = this.settings.roundDurationSec;
     this.revealedHintIndices.clear();
@@ -294,20 +322,34 @@ export class Room {
     const normalizedSecret = normalizePersian(this.secretWord);
 
     if (normalizedGuess === normalizedSecret) {
-      player.hasGuessedCorrectly = true;
-      const scoreEarned = Math.round((this.secondsLeft / this.settings.roundDurationSec) * 500);
-      player.score += scoreEarned;
-
       const nonDrawers = this.players.filter(p => p.id !== this.currentDrawerId);
-      const drawer = this.players.find(p => p.id === this.currentDrawerId);
-      let drawerScoreEarned = 0;
-      if (drawer) {
-        drawerScoreEarned = Math.round(scoreEarned / Math.max(1, nonDrawers.length));
-        drawer.score += drawerScoreEarned;
-      }
+      const guessOrder = nonDrawers.filter(p => p.hasGuessedCorrectly).length;
+
+      player.hasGuessedCorrectly = true;
+
+      const timeRatio = Math.max(0, Math.min(1, this.secondsLeft / Math.max(1, this.settings.roundDurationSec)));
+      const timeBonus = Math.round(timeRatio * 350);
+      const orderBonus =
+        guessOrder === 0 && nonDrawers.length > 1
+          ? 50
+          : guessOrder === 1 && nonDrawers.length > 2
+            ? 25
+            : 0;
+      const hintPenalty = this.revealedHintIndices.size * 20;
+      const scoreEarned = Math.max(50, 100 + timeBonus + orderBonus - hintPenalty);
+      player.score += scoreEarned;
 
       // Check if all non-drawers guessed correctly
       const allGuessed = nonDrawers.every(p => p.hasGuessedCorrectly);
+
+      const drawer = this.players.find(p => p.id === this.currentDrawerId);
+      let drawerScoreEarned = 0;
+      if (drawer) {
+        const baseDrawerShare = Math.max(25, Math.round((scoreEarned * 0.6) / Math.max(1, nonDrawers.length)));
+        const allGuessedBonus = allGuessed && nonDrawers.length > 1 ? 50 : 0;
+        drawerScoreEarned = baseDrawerShare + allGuessedBonus;
+        drawer.score += drawerScoreEarned;
+      }
 
       if (allGuessed) {
         this.clearTimer();
@@ -377,6 +419,8 @@ export class Room {
     this.canvasHistory = [];
     this.revealedHintIndices.clear();
     this.hintIndicesToReveal = [];
+    this.usedWords.clear();
+    this.suggestedWordsByPlayer.clear();
 
     for (const p of this.players) {
       p.score = 0;

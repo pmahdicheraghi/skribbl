@@ -170,27 +170,40 @@ test('Room restartToLobby resets scores and round while keeping players', () => 
   assert.equal(room.players.length, 2);
 });
 
-test('Room pure proportional scoring: guesser and drawer get equal score in 2-player game', () => {
+test('Room smart scoring: 1v1 game breaks ties by rewarding faster guesser more than drawer', () => {
   const room = new Room('R_SCORE2', 'Ali', 'socket_1', undefined, { roundDurationSec: 100 });
   room.addPlayer('Sara', 'socket_2');
   room.startGame('socket_1');
+
+  // Turn 1: Ali draws, Sara guesses fast (80s left, 0 hints)
+  // Sara = 100 + 280 = 380, Ali = round(380 * 0.6) = 228
   room.selectWord('socket_1', 'درخت');
-  
-  // 60 seconds left out of 100 -> scoreEarned = Math.round(60/100 * 500) = 300
-  room.secondsLeft = 60;
-  const result = room.processGuess('socket_2', 'درخت');
+  room.secondsLeft = 80;
+  const res1 = room.processGuess('socket_2', 'درخت');
+  assert.equal(res1.isCorrect, true);
+  assert.equal(res1.scoreEarned, 380);
+  assert.equal(res1.drawerScoreEarned, 228);
 
-  assert.equal(result.isCorrect, true);
-  assert.equal(result.scoreEarned, 300);
-  assert.equal(result.drawerScoreEarned, 300);
+  // Turn 2: Sara draws, Ali guesses slow (20s left, 1 hint)
+  // Ali = 100 + 70 - 20 = 150, Sara = round(150 * 0.6) = 90
+  room.endRound();
+  room.advanceTurn();
+  room.selectWord('socket_2', 'کتاب');
+  room.secondsLeft = 20;
+  room.revealedHintIndices.add(0);
+  const res2 = room.processGuess('socket_1', 'کتاب');
+  assert.equal(res2.isCorrect, true);
+  assert.equal(res2.scoreEarned, 150);
+  assert.equal(res2.drawerScoreEarned, 90);
 
-  const drawer = room.players.find(p => p.id === 'socket_1');
-  const guesser = room.players.find(p => p.id === 'socket_2');
-  assert.equal(guesser!.score, 300);
-  assert.equal(drawer!.score, 300);
+  const ali = room.players.find(p => p.id === 'socket_1')!;
+  const sara = room.players.find(p => p.id === 'socket_2')!;
+  assert.equal(sara.score, 470);
+  assert.equal(ali.score, 378);
+  assert.ok(sara.score > ali.score, 'Faster guesser should lead in 1v1 instead of tying');
 });
 
-test('Room pure proportional scoring: drawer gets exact average in 4-player game (3 guessers)', () => {
+test('Room smart scoring: multiplayer order bonus, hint penalty, and drawer all-guessed bonus', () => {
   const room = new Room('R_SCORE4', 'Drawer', 'sock_d', undefined, { roundDurationSec: 100 });
   room.addPlayer('Guesser1', 'sock_g1');
   room.addPlayer('Guesser2', 'sock_g2');
@@ -198,21 +211,29 @@ test('Room pure proportional scoring: drawer gets exact average in 4-player game
   room.startGame('sock_d');
   room.selectWord('sock_d', 'پرتقال');
 
-  // G1 guesses at 80s left -> 80/100 * 500 = 400 pts -> Drawer gets 400 / 3 = 133 pts
+  // G1 guesses 1st at 80s left, 0 hints -> 100 + 280 + 50 = 430; Drawer += round(430 * 0.6 / 3) = 86
   room.secondsLeft = 80;
   const res1 = room.processGuess('sock_g1', 'پرتقال');
-  assert.equal(res1.scoreEarned, 400);
-  assert.equal(res1.drawerScoreEarned, 133);
+  assert.equal(res1.scoreEarned, 430);
+  assert.equal(res1.drawerScoreEarned, 86);
 
-  // G2 guesses at 50s left -> 50/100 * 500 = 250 pts -> Drawer gets 250 / 3 = 83 pts
+  // G2 guesses 2nd at 50s left, 0 hints -> 100 + 175 + 25 = 300; Drawer += round(300 * 0.6 / 3) = 60
   room.secondsLeft = 50;
   const res2 = room.processGuess('sock_g2', 'پرتقال');
-  assert.equal(res2.scoreEarned, 250);
-  assert.equal(res2.drawerScoreEarned, 83);
+  assert.equal(res2.scoreEarned, 300);
+  assert.equal(res2.drawerScoreEarned, 60);
 
-  const drawer = room.players.find(p => p.id === 'sock_d');
-  // Total drawer score = 133 + 83 = 216
-  assert.equal(drawer!.score, 216);
+  // G3 guesses 3rd at 20s left, 2 hints -> 100 + 70 + 0 - 40 = 130
+  // All guessed -> Drawer += round(130 * 0.6 / 3) + 50 = 26 + 50 = 76
+  room.secondsLeft = 20;
+  room.revealedHintIndices.add(0);
+  room.revealedHintIndices.add(2);
+  const res3 = room.processGuess('sock_g3', 'پرتقال');
+  assert.equal(res3.scoreEarned, 130);
+  assert.equal(res3.drawerScoreEarned, 76);
+
+  const drawer = room.players.find(p => p.id === 'sock_d')!;
+  assert.equal(drawer.score, 222);
 });
 
 test('Room resets canvasHistory on selectWord and turn advance', () => {
@@ -257,5 +278,40 @@ test('Room maintains canvas strokes during hint reveals and player events in DRA
   room.reconnectPlayer('sock_2', 'sock_2_new');
   assert.equal(room.canvasHistory.length, 2);
 });
+
+test('Room never repeats a word in a game session or suggests duplicate words to a player', () => {
+  const room = new Room('R_NODUP', 'Ali', 'sock_1', undefined, { maxRounds: 20, wordDifficulty: 'easy' });
+  room.addPlayer('Sara', 'sock_2');
+  room.startGame('sock_1');
+
+  const playedWords = new Set<string>();
+  const suggestedByPlayer = new Map<string, Set<string>>();
+
+  // Play through 20 rounds (40 turns total, 20 turns per player)
+  for (let turn = 0; turn < 40; turn++) {
+    assert.equal(room.state, 'SELECTING_WORD');
+    const drawerId = room.currentDrawerId!;
+    const options = [...room.wordOptions];
+    assert.equal(options.length, 3);
+    assert.equal(new Set(options).size, 3);
+
+    const playerSet = suggestedByPlayer.get(drawerId) ?? new Set<string>();
+    for (const w of options) {
+      assert.ok(!playedWords.has(w), `Played word "${w}" was suggested again in the same session`);
+      assert.ok(!playerSet.has(w), `Word "${w}" was suggested twice to player ${drawerId}`);
+      playerSet.add(w);
+    }
+    suggestedByPlayer.set(drawerId, playerSet);
+
+    const chosen = options[0];
+    assert.ok(!playedWords.has(chosen), `Word "${chosen}" appeared twice in the same session`);
+    playedWords.add(chosen);
+
+    room.selectWord(drawerId, chosen);
+    room.endRound();
+    room.advanceTurn();
+  }
+});
+
 
 

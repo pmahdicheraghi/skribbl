@@ -58,7 +58,7 @@ export const Chat: React.FC<ChatProps> = ({
   };
 
   const getPlaceholder = () => {
-    if (isDrawer) return 'شما نقاش هستید (نمی‌توانید حدس بزنید)';
+    if (isDrawer) return 'پیام خود را اینجا بنویسید...';
     if (hasGuessedCorrectly) return 'شما کلمه را حدس زدید! با سایر برندگان صحبت کنید...';
     return 'حدس خود را اینجا بنویسید...';
   };
@@ -72,7 +72,6 @@ export const Chat: React.FC<ChatProps> = ({
           setInputText(val);
         }}
         placeholder={getPlaceholder()}
-        disabled={isDrawer}
         enterKeyHint="send"
         onKeyDown={(e: any) => {
           if (e.key === 'Enter') {
@@ -90,7 +89,7 @@ export const Chat: React.FC<ChatProps> = ({
         <WiredButton
           elevation={2}
           onClick={() => handleSubmit()}
-          disabled={isDrawer || !inputText.trim()}
+          disabled={!inputText.trim()}
           style={{ whiteSpace: 'nowrap', minWidth: '58px', flexShrink: 0 }}
         >
           ارسال
