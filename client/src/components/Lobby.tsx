@@ -266,22 +266,6 @@ export const Lobby: React.FC<LobbyProps> = ({
               </WiredRadioGroup>
             </div>
 
-            <div>
-              <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 600, marginBottom: '6px' }}>
-                کلمات دلخواه فارسی (اختیاری):
-              </label>
-              <WiredTextarea
-                value={customWordsText}
-                onChange={(e: any) => {
-                  const val = e.target?.value ?? e.detail?.sourceEvent?.target?.value ?? '';
-                  setCustomWordsText(val);
-                }}
-                placeholder="کلمات را با کاما یا خط جدید جدا کنید... مثلاً: قورمه سبزی، دماوند"
-                rows={2}
-                style={{ width: '100%', direction: 'rtl', display: 'block' }}
-              />
-            </div>
-
             <WiredButton
               elevation={3}
               onClick={() => handleCreate()}
