@@ -10,6 +10,9 @@ import {
 } from 'wired-elements-react';
 import { RoughTabs } from './rough/RoughTabs.js';
 import { RoughBox } from './rough/RoughBox.js';
+import { RoughDivider } from './rough/RoughDivider.js';
+import { RoughPill } from './rough/RoughPill.js';
+import { AboutModal, GAME_INFO } from './AboutModal.js';
 
 interface LobbyProps {
   initialRoomCode?: string;
@@ -42,6 +45,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   const [wordDifficulty, setWordDifficulty] = useState<WordDifficulty>('medium');
   const [customWordsText, setCustomWordsText] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   const handleCreate = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -317,7 +321,33 @@ export const Lobby: React.FC<LobbyProps> = ({
             </WiredButton>
           </div>
         )}
+
+        <RoughDivider style={{ margin: '18px 0 12px' }} />
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px'
+          }}
+        >
+          <RoughPill fill="#f1f5f9" stroke="#64748b" style={{ padding: '3px 10px' }}>
+            <span style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
+              نسخه {GAME_INFO.version}
+            </span>
+          </RoughPill>
+          <WiredButton
+            elevation={1}
+            onClick={() => setShowAbout(true)}
+            style={{ fontSize: '0.88rem' }}
+          >
+            ℹ️ درباره بازی و سازنده
+          </WiredButton>
+        </div>
       </WiredCard>
+
+      {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
     </div>
   );
 };
