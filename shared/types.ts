@@ -10,6 +10,8 @@ export interface Player {
   disconnected?: boolean;
 }
 
+export type PublicPlayer = Omit<Player, 'token'>;
+
 export type GameState =
   | 'LOBBY'
   | 'SELECTING_WORD'
@@ -31,14 +33,13 @@ export interface DrawStroke {
 export interface RoomSettings {
   maxRounds: number;
   roundDurationSec: number;
-  customWords: string[];
   wordDifficulty?: WordDifficulty;
 }
 
 export interface RoomPublicState {
   roomId: string;
   state: GameState;
-  players: Player[];
+  players: PublicPlayer[];
   currentDrawerId: string | null;
   currentRound: number;
   maxRounds: number;
@@ -70,6 +71,7 @@ export interface ClientToServerEvents {
   ) => void;
   start_game: () => void;
   restart_game: () => void;
+  leave_room: () => void;
   select_word: (word: string) => void;
   draw_stroke: (stroke: DrawStroke) => void;
   clear_canvas: () => void;

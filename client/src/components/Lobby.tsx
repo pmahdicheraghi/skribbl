@@ -4,7 +4,6 @@ import {
   WiredButton,
   WiredCard,
   WiredInput,
-  WiredTextarea,
   WiredRadio,
   WiredRadioGroup
 } from 'wired-elements-react';
@@ -43,7 +42,6 @@ export const Lobby: React.FC<LobbyProps> = ({
   const [maxRounds, setMaxRounds] = useState<number>(3);
   const [roundDurationSec, setRoundDurationSec] = useState<number>(80);
   const [wordDifficulty, setWordDifficulty] = useState<WordDifficulty>('medium');
-  const [customWordsText, setCustomWordsText] = useState('');
   const [loading, setLoading] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
 
@@ -61,16 +59,10 @@ export const Lobby: React.FC<LobbyProps> = ({
     setLoading(true);
     setError(null);
 
-    const customWords = customWordsText
-      .split(/[,،\n]/)
-      .map((w) => w.trim())
-      .filter((w) => w.length > 1);
-
     const res = await onCreateRoom(playerName.trim(), {
       maxRounds,
       roundDurationSec,
-      wordDifficulty,
-      customWords
+      wordDifficulty
     });
 
     setLoading(false);

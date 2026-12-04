@@ -186,11 +186,10 @@ export function useSocket() {
     try {
       localStorage.removeItem('skribbl_room_id');
     } catch {}
+    socketRef.current?.emit('leave_room');
     setRoomState(null);
     setWordOptions([]);
     setMessages([]);
-    socketRef.current?.disconnect();
-    socketRef.current?.connect();
   }, []);
 
   return {

@@ -53,6 +53,24 @@ function broadcastRoomState(room: Room) {
   }
 }
 
+function removePlayerFromRoom(room: Room, roomId: string, playerId: string, leaveText: string) {
+  room.removePlayer(playerId);
+
+  if (room.players.length === 0) {
+    room.clearTimer();
+    rooms.delete(roomId);
+  } else {
+    const leaveMsg: ChatMessage = {
+      id: String(Date.now()),
+      senderName: 'سیستم',
+      text: leaveText,
+      type: 'system'
+    };
+    io.to(roomId).emit('chat_message', leaveMsg);
+    broadcastRoomState(room);
+  }
+}
+
 function attachRoomCallbacks(room: Room) {
   let previousState = room.state;
 
@@ -373,6 +391,22 @@ io.on('connection', (socket) => {
     io.to(roomId).emit('chat_message', chatMsg);
   });
 
+  socket.on('leave_room', () => {
+    const roomId = socketToRoom.get(socket.id);
+    if (!roomId) return;
+    socketToRoom.delete(socket.id);
+    socket.leave(roomId);
+
+    const room = rooms.get(roomId);
+    if (!room) return;
+
+    const leavingPlayer = room.players.find(p => p.id === socket.id);
+    if (!leavingPlayer) return;
+
+    cancelPlayerDisconnectTimeout(roomId, leavingPlayer.token);
+    removePlayerFromRoom(room, roomId, socket.id, `${leavingPlayer.name} از اتاق خارج شد.`);
+  });
+
   socket.on('disconnect', () => {
     const roomId = socketToRoom.get(socket.id);
     if (!roomId) return;
@@ -400,21 +434,12 @@ io.on('connection', (socket) => {
 
       const p = currentRoom.players.find(x => x.token === leavingPlayer.token);
       if (p && p.disconnected) {
-        currentRoom.removePlayer(p.id);
-
-        if (currentRoom.players.length === 0) {
-          currentRoom.clearTimer();
-          rooms.delete(roomId);
-        } else {
-          const leaveMsg: ChatMessage = {
-            id: String(Date.now()),
-            senderName: 'سیستم',
-            text: `${p.name} به دلیل قطع طولانی ارتباط از بازی خارج شد.`,
-            type: 'system'
-          };
-          io.to(roomId).emit('chat_message', leaveMsg);
-          broadcastRoomState(currentRoom);
-        }
+        removePlayerFromRoom(
+          currentRoom,
+          roomId,
+          p.id,
+          `${p.name} به دلیل قطع طولانی ارتباط از بازی خارج شد.`
+        );
       }
     }, 45000);
 

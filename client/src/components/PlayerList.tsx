@@ -1,10 +1,10 @@
 import React from 'react';
-import type { Player } from '../../../shared/types.js';
+import type { PublicPlayer } from '../../../shared/types.js';
 import { RoughPill } from './rough/RoughPill.js';
 import { RoughCircle } from './rough/RoughCircle.js';
 
 interface PlayerListProps {
-  players: Player[];
+  players: PublicPlayer[];
   currentDrawerId: string | null;
   currentUserId?: string;
 }

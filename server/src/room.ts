@@ -60,7 +60,6 @@ export class Room {
     this.settings = {
       maxRounds: s?.maxRounds ?? 3,
       roundDurationSec: s?.roundDurationSec ?? 80,
-      customWords: s?.customWords ?? [],
       wordDifficulty: s?.wordDifficulty ?? 'all'
     };
 
@@ -182,6 +181,13 @@ export class Room {
       this.currentDrawerIndex = 0;
     }
 
+    if (this.players[this.currentDrawerIndex]?.disconnected) {
+      const connectedIdx = this.players.findIndex(p => !p.disconnected);
+      if (connectedIdx !== -1) {
+        this.currentDrawerIndex = connectedIdx;
+      }
+    }
+
     const drawer = this.players[this.currentDrawerIndex];
     this.currentDrawerId = drawer ? drawer.id : null;
 
@@ -192,13 +198,13 @@ export class Room {
       for (const w of playerSuggested) excludeForPlayer.add(w);
     }
 
-    const options = getRandomPersianWords(3, this.settings.customWords, this.settings.wordDifficulty, excludeForPlayer);
+    const options = getRandomPersianWords(3, this.settings.wordDifficulty, excludeForPlayer);
     if (options.length < 3) {
       const excludeUsedOnly = new Set<string>([...this.usedWords, ...options]);
-      options.push(...getRandomPersianWords(3 - options.length, this.settings.customWords, this.settings.wordDifficulty, excludeUsedOnly));
+      options.push(...getRandomPersianWords(3 - options.length, this.settings.wordDifficulty, excludeUsedOnly));
     }
     if (options.length < 3) {
-      options.push(...getRandomPersianWords(3 - options.length, this.settings.customWords, this.settings.wordDifficulty, options));
+      options.push(...getRandomPersianWords(3 - options.length, this.settings.wordDifficulty, options));
     }
     this.wordOptions = options;
 
@@ -322,7 +328,7 @@ export class Room {
     const normalizedSecret = normalizePersian(this.secretWord);
 
     if (normalizedGuess === normalizedSecret) {
-      const nonDrawers = this.players.filter(p => p.id !== this.currentDrawerId);
+      const nonDrawers = this.players.filter(p => p.id !== this.currentDrawerId && !p.disconnected);
       const guessOrder = nonDrawers.filter(p => p.hasGuessedCorrectly).length;
 
       player.hasGuessedCorrectly = true;
@@ -339,8 +345,8 @@ export class Room {
       const scoreEarned = Math.max(50, 100 + timeBonus + orderBonus - hintPenalty);
       player.score += scoreEarned;
 
-      // Check if all non-drawers guessed correctly
-      const allGuessed = nonDrawers.every(p => p.hasGuessedCorrectly);
+      // Check if all active non-drawers guessed correctly
+      const allGuessed = nonDrawers.length > 0 && nonDrawers.every(p => p.hasGuessedCorrectly);
 
       const drawer = this.players.find(p => p.id === this.currentDrawerId);
       let drawerScoreEarned = 0;
@@ -390,19 +396,27 @@ export class Room {
 
   public advanceTurn(): void {
     this.clearTimer();
-    this.currentDrawerIndex++;
 
-    // If all players have drawn in this round
-    if (this.currentDrawerIndex >= this.players.length) {
-      this.currentDrawerIndex = 0;
-      this.currentRound++;
+    let attempts = 0;
+    do {
+      this.currentDrawerIndex++;
 
-      if (this.currentRound > this.settings.maxRounds) {
-        this.state = 'GAME_OVER';
-        this.stateChangeCallback?.();
-        return;
+      // If all players have drawn in this round
+      if (this.currentDrawerIndex >= this.players.length) {
+        this.currentDrawerIndex = 0;
+        this.currentRound++;
+
+        if (this.currentRound > this.settings.maxRounds) {
+          this.state = 'GAME_OVER';
+          this.stateChangeCallback?.();
+          return;
+        }
       }
-    }
+      attempts++;
+    } while (
+      this.players[this.currentDrawerIndex]?.disconnected &&
+      attempts <= this.players.length
+    );
 
     this.startWordSelection();
   }
@@ -447,7 +461,7 @@ export class Room {
     return {
       roomId: this.roomId,
       state: this.state,
-      players: this.players,
+      players: this.players.map(({ token: _token, ...publicPlayer }) => publicPlayer),
       currentDrawerId: this.currentDrawerId,
       currentRound: this.currentRound,
       maxRounds: this.settings.maxRounds,

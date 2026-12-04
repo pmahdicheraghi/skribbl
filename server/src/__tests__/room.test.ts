@@ -313,5 +313,39 @@ test('Room never repeats a word in a game session or suggests duplicate words to
   }
 });
 
+test('Room.getPublicState strips secret player tokens', () => {
+  const room = new Room('R_SEC', 'Ali', 'sock_1', 'secret_tok_1');
+  room.addPlayer('Sara', 'sock_2', 'secret_tok_2');
+
+  const publicState = room.getPublicState('sock_1');
+  assert.equal(publicState.players.length, 2);
+  for (const p of publicState.players) {
+    assert.equal('token' in p, false, 'Player token must not be exposed in public state');
+  }
+});
+
+test('Room excludes disconnected players from allGuessed and drawer rotation', () => {
+  const room = new Room('R_DISC', 'Ali', 'sock_1', 't1', { maxRounds: 2 });
+  room.addPlayer('Sara', 'sock_2', 't2');
+  room.addPlayer('Reza', 'sock_3', 't3');
+  room.startGame('sock_1');
+
+  // Ali is drawing, Sara disconnects
+  room.selectWord('sock_1', 'کتاب');
+  room.markPlayerDisconnected('sock_2');
+
+  // Reza guesses correctly -> all connected non-drawers guessed
+  const res = room.processGuess('sock_3', 'کتاب');
+  assert.equal(res.isCorrect, true);
+  assert.equal(res.allGuessed, true);
+
+  // Advancing turn should skip disconnected Sara (index 1) and pick Reza (sock_3)
+  room.endRound();
+  room.advanceTurn();
+  assert.equal(room.currentDrawerId, 'sock_3');
+});
+
+
+
 
 

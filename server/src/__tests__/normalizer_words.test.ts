@@ -36,22 +36,11 @@ test('getRandomPersianWords returns requested number of unique words', () => {
   }
 });
 
-test('getRandomPersianWords incorporates custom words if provided', () => {
-  const custom = ['تست‌یک', 'تست‌دو', 'تست‌سه'];
-  const words = getRandomPersianWords(3, custom);
-  assert.equal(words.length, 3);
-  // Custom words should be in the pool
-  const pool = [...PERSIAN_WORD_BANK, ...custom];
-  for (const word of words) {
-    assert.ok(pool.includes(word));
-  }
-});
-
 test('getRandomPersianWords filters by difficulty', () => {
-  const easyWords = getRandomPersianWords(5, [], 'easy');
+  const easyWords = getRandomPersianWords(5, 'easy');
   assert.equal(easyWords.length, 5);
 
-  const hardWords = getRandomPersianWords(5, [], 'hard');
+  const hardWords = getRandomPersianWords(5, 'hard');
   assert.equal(hardWords.length, 5);
 
   assert.ok(PERSIAN_WORD_BANK.length >= 1200, `Expected at least 1200 words, got ${PERSIAN_WORD_BANK.length}`);
