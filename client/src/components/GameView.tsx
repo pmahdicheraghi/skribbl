@@ -160,14 +160,13 @@ export const GameView: React.FC<GameViewProps> = ({
             </span>
           </RoughPill>
           {canFullscreen && (
-            <WiredButton
-              elevation={1}
-              onClick={toggleFullscreen}
-              style={{ padding: '2px', display: 'inline-flex', alignItems: 'center' }}
-            >
-              <span
+            <RoughBox stroke="#94a3b8" strokeWidth={1.2} fill="#ffffff">
+              <button
+                type="button"
+                className="rough-action-btn"
+                onClick={toggleFullscreen}
                 title={isFullscreen ? 'خروج از تمام‌صفحه' : 'حالت تمام‌صفحه'}
-                style={{ display: 'flex', alignItems: 'center' }}
+                aria-label={isFullscreen ? 'خروج از تمام‌صفحه' : 'حالت تمام‌صفحه'}
               >
                 {isFullscreen ? (
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -178,8 +177,8 @@ export const GameView: React.FC<GameViewProps> = ({
                     <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
                   </svg>
                 )}
-              </span>
-            </WiredButton>
+              </button>
+            </RoughBox>
           )}
         </div>
       </header>

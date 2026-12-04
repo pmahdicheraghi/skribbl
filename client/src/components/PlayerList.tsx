@@ -43,6 +43,7 @@ export const PlayerList: React.FC<PlayerListProps> = ({
             >
               <div className="player-chip-inner" title={isSelf ? 'شما' : player.name}>
                 <RoughCircle
+                  className="chip-rank-circle"
                   stroke={player.isHost ? '#ea580c' : isSelf ? '#2563eb' : '#cbd5e1'}
                   strokeWidth={1}
                   fill={player.isHost ? '#ffe4d0' : isSelf ? '#dbeafe' : '#f1f5f9'}

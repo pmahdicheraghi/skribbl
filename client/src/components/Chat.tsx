@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { ChatMessage } from '../../../shared/types.js';
-import { WiredButton, WiredInput } from 'wired-elements-react';
+import { WiredInput } from 'wired-elements-react';
 import { RoughSpeechBubble } from './rough/RoughSpeechBubble.js';
 import { RoughBanner } from './rough/RoughBanner.js';
+import { RoughBox } from './rough/RoughBox.js';
 
 interface ChatProps {
   messages: ChatMessage[];
@@ -86,14 +87,15 @@ export const Chat: React.FC<ChatProps> = ({
         onMouseDown={(e) => e.preventDefault()}
         style={{ display: 'inline-flex', flexShrink: 0 }}
       >
-        <WiredButton
-          elevation={2}
-          onClick={() => handleSubmit()}
-          disabled={!inputText.trim()}
-          style={{ whiteSpace: 'nowrap', minWidth: '58px', flexShrink: 0 }}
-        >
-          ارسال
-        </WiredButton>
+        <RoughBox stroke="#2b2b2b" strokeWidth={1.4} fill="#ffffff" style={{ height: '100%' }}>
+          <button
+            type="submit"
+            className="rough-action-btn send-btn"
+            disabled={!inputText.trim()}
+          >
+            ارسال
+          </button>
+        </RoughBox>
       </span>
     </>
   );

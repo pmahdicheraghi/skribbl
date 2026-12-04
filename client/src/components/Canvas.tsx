@@ -1,8 +1,9 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import type { DrawStroke, DrawPoint } from '../../../shared/types.js';
 import type { Socket } from 'socket.io-client';
-import { WiredCard, WiredButton } from 'wired-elements-react';
+import { WiredCard } from 'wired-elements-react';
 import { RoughPill } from './rough/RoughPill.js';
+import { RoughBox } from './rough/RoughBox.js';
 
 
 const PEN_SIZE = 3;
@@ -412,10 +413,10 @@ export const Canvas: React.FC<CanvasProps> = ({
           }}
         />
         {!isDrawer && (
-          <div style={{ position: 'absolute', top: 10, right: 10, pointerEvents: 'none' }}>
+          <div className="spectator-badge" style={{ position: 'absolute', top: 10, right: 10, pointerEvents: 'none' }}>
             <RoughPill stroke="#94a3b8" strokeWidth={1.2} fill="rgba(255, 255, 255, 0.94)">
-              <span style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 700, padding: '0 4px' }}>
-                👀 حالت تماشاچی
+              <span className="spectator-badge-box">
+                👀<span className='spectator-badge-text'>حالت تماشاچی</span>
               </span>
             </RoughPill>
           </div>
@@ -427,35 +428,49 @@ export const Canvas: React.FC<CanvasProps> = ({
           <div className="canvas-tools-bar">
             {/* Tool Selection (Pen / Eraser / Clear) */}
             <div className="canvas-tools-group">
-              <WiredButton
-                elevation={tool === 'pen' ? 3 : 1}
-                className={`tool-wired-btn ${tool === 'pen' ? 'active' : ''}`}
-                onClick={() => setTool('pen')}
+              <RoughBox
+                stroke={tool === 'pen' ? '#ea580c' : '#475569'}
+                strokeWidth={tool === 'pen' ? 1.8 : 1.3}
+                fill={tool === 'pen' ? '#ffedd5' : '#ffffff'}
               >
-                <span title="قلم" style={{ display: 'flex', alignItems: 'center' }}>
-                  <PencilIcon size={19} color={tool === 'pen' ? '#ea580c' : '#334155'} />
-                </span>
-              </WiredButton>
+                <button
+                  type="button"
+                  className="rough-action-btn"
+                  onClick={() => setTool('pen')}
+                  title="قلم"
+                  aria-label="قلم"
+                >
+                  <PencilIcon size={18} color={tool === 'pen' ? '#ea580c' : '#334155'} />
+                </button>
+              </RoughBox>
 
-              <WiredButton
-                elevation={tool === 'eraser' ? 3 : 1}
-                className={`tool-wired-btn ${tool === 'eraser' ? 'active' : ''}`}
-                onClick={() => setTool('eraser')}
+              <RoughBox
+                stroke={tool === 'eraser' ? '#ea580c' : '#475569'}
+                strokeWidth={tool === 'eraser' ? 1.8 : 1.3}
+                fill={tool === 'eraser' ? '#ffedd5' : '#ffffff'}
               >
-                <span title="پاک‌کن" style={{ display: 'flex', alignItems: 'center' }}>
-                  <EraserIcon size={19} color={tool === 'eraser' ? '#ea580c' : '#334155'} />
-                </span>
-              </WiredButton>
+                <button
+                  type="button"
+                  className="rough-action-btn"
+                  onClick={() => setTool('eraser')}
+                  title="پاک‌کن"
+                  aria-label="پاک‌کن"
+                >
+                  <EraserIcon size={18} color={tool === 'eraser' ? '#ea580c' : '#334155'} />
+                </button>
+              </RoughBox>
 
-              <WiredButton
-                elevation={1}
-                className="tool-wired-btn danger"
-                onClick={handleClear}
-              >
-                <span title="پاک‌کردن کل صفحه" style={{ display: 'flex', alignItems: 'center' }}>
-                  <TrashIcon size={19} color="#dc2626" />
-                </span>
-              </WiredButton>
+              <RoughBox stroke="#dc2626" strokeWidth={1.3} fill="#fef2f2">
+                <button
+                  type="button"
+                  className="rough-action-btn"
+                  onClick={handleClear}
+                  title="پاک‌کردن کل صفحه"
+                  aria-label="پاک‌کردن کل صفحه"
+                >
+                  <TrashIcon size={18} color="#dc2626" />
+                </button>
+              </RoughBox>
             </div>
 
             <div className="canvas-tools-divider" />

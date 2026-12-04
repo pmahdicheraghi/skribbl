@@ -255,6 +255,7 @@ wired-radio-group {
   height: 100%;
   align-items: center;
   justify-content: center;
+  container-type: size;
 }
 
 wired-card.canvas-wired-card {
@@ -263,10 +264,10 @@ wired-card.canvas-wired-card {
   grid-template-columns: 1fr;
   position: relative;
   aspect-ratio: 4 / 3;
-  height: 100%;
-  width: auto;
-  max-width: 100%;
-  max-height: 100%;
+  width: min(100cqw, calc(100cqh * 4 / 3));
+  height: auto;
+  max-width: none;
+  max-height: none;
   padding: 6px !important;
   box-sizing: border-box;
   background: #ffffff;
@@ -274,7 +275,8 @@ wired-card.canvas-wired-card {
 }
 
 .game-layout.role-drawer wired-card.canvas-wired-card {
-  max-height: calc(100% - 64px);
+  width: min(100cqw, calc((100cqh - 64px) * 4 / 3));
+  max-height: none;
 }
 
 canvas {
@@ -282,16 +284,6 @@ canvas {
   height: 100%;
   touch-action: none;
   display: block;
-}
-
-.spectator-badge {
-  font-size: 0.74rem;
-  color: #475569;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #cbd5e1;
-  padding: 2px 8px;
-  border-radius: 12px;
 }
 
 /* Canvas Tools Bar Wrapped in WiredCard */
@@ -587,9 +579,60 @@ wired-card.game-sidebar-wired {
     overflow: hidden;
   }
 
+  .players-list-wrapper {
+    padding: 0 2px;
+  }
+
+  .players-list-header {
+    margin-bottom: 2px;
+  }
+
+  .players-count-label,
+  .players-legend-label {
+    font-size: 0.76rem;
+  }
+
   .player-chips-row {
     flex-wrap: nowrap;
     overflow-x: auto;
+    gap: 4px;
+  }
+
+  .player-chip-inner {
+    gap: 4px;
+    padding: 0 2px;
+    font-size: 0.78rem;
+  }
+
+  .chip-rank-circle {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  .chip-badge {
+    font-size: 0.78rem;
+  }
+
+  .chip-name {
+    font-size: 0.8rem;
+  }
+
+  .chip-score {
+    font-size: 0.74rem;
+    padding: 0 4px;
+  }
+
+  .spectator-badge {
+    top: 5px !important;
+    right: 5px !important;
+  }
+
+  .spectator-badge-box {
+    font-size: 0.42rem;
+  }
+
+  .spectator-badge-text {
+    display: none;
   }
 
   .canvas-section {
@@ -610,22 +653,24 @@ wired-card.game-sidebar-wired {
 
   .canvas-inner-container {
     width: 100%;
+    height: auto;
     align-items: center;
+    container-type: normal;
   }
 
   wired-card.canvas-wired-card {
     width: 100%;
     max-width: 100%;
     height: auto;
-    max-height: 44dvh;
+    max-height: none;
     aspect-ratio: 4 / 3;
     padding: 3px !important;
     margin: 0 auto;
   }
 
-  /* When drawing on mobile, make canvas slightly more compact so tools and chat have plenty of space */
   .game-layout.role-drawer wired-card.canvas-wired-card {
-    max-height: 38dvh;
+    width: 100%;
+    max-height: none;
   }
 
   /* Toolbar spans FULL WIDTH on mobile */
@@ -781,7 +826,7 @@ wired-card.game-sidebar-wired {
   display: flex;
   gap: 8px;
   padding: 8px 4px 4px 4px;
-  align-items: center;
+  align-items: stretch;
   flex-shrink: 0;
   min-width: 0;
   width: 100%;
@@ -865,51 +910,63 @@ wired-card.game-sidebar-wired {
   width: 100%;
 }
 
+.spectator-badge-box {
+  font-size: 0.82rem;
+  color: #475569;
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+.rough-action-btn {
+  background: transparent;
+  border: none;
+  padding: 5px 7px;
+  margin: 0;
+  width: 100%;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.rough-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rough-action-btn.send-btn {
+  padding: 0 12px;
+  height: 100%;
+  font-size: 0.92rem;
+}
+
 /* Keep these last: they must override the base chat rules above. */
-/* Short mobile game screen — typically because the on-screen keyboard is open
-   (also short landscape phones). A container query on .game-screen rather than
-   a media query, because on iOS only the game screen shrinks, not the
-   viewport. Keep only what matters while typing: header → drawing (as large as
-   fits, 4:3) → [latest messages, if room is left] → input, right on top of the
-   keyboard. */
+/* Short mobile game screen — typically because the on-screen keyboard is open.
+   Keep the canvas at its full fixed 4:3 size and let the sidebar/chat absorb
+   the height change without shrinking the drawing surface. */
 @container game-screen (max-width: 768px) and (max-height: 520px) {
+  .game-layout {
+    overflow-y: auto;
+  }
+
   .sidebar-players {
     display: none;
   }
 
-  /* Both start from 0 and share the free height; the canvas' huge grow factor
-     gives it everything up to its full-width size, the chat gets the rest
-     (never less than the input row). */
   .canvas-section {
-    flex: 100 1 0;
-    min-height: 0;
-    max-height: calc((100cqw - 12px) * 0.75);
-  }
-
-  .game-layout.role-drawer .canvas-section {
-    max-height: calc((100cqw - 12px) * 0.75 + var(--mobile-tools-h));
-  }
-
-  .canvas-card {
-    flex: 1 1 0;
-    min-height: 0;
-  }
-
-  wired-card.canvas-wired-card {
-    width: auto;
-    height: 100%;
-    max-height: 100%;
-  }
-
-  .game-layout.role-drawer wired-card.canvas-wired-card {
-    height: calc(100% - var(--mobile-tools-h));
-    max-height: none;
+    flex: 0 0 auto;
   }
 
   .game-sidebar {
     flex: 1 1 0;
-    /* sidebar card padding (12px) + input row (56px) */
-    min-height: 68px;
+    min-height: 58px;
   }
 
   .chat-messages {
