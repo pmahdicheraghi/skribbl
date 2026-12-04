@@ -312,15 +312,9 @@ export const Lobby: React.FC<LobbyProps> = ({
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px'
+            justifyContent: 'center',
           }}
         >
-          <RoughPill fill="#f1f5f9" stroke="#64748b" style={{ padding: '3px 10px' }}>
-            <span style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
-              نسخه {GAME_INFO.version}
-            </span>
-          </RoughPill>
           <WiredButton
             elevation={1}
             onClick={() => setShowAbout(true)}

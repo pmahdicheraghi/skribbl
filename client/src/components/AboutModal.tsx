@@ -12,9 +12,8 @@ export const GAME_INFO = {
   title: 'اسکربل فارسی',
   version: __APP_VERSION__,
   gameDescription:
-    'بازی آنلاین نقاشی و حدس کلمات فارسی با دوستان! یک نفر می‌کشد و بقیه با توجه به راهنماها کلمه را حدس می‌زنند.',
-  authorName: 'مهدی',
-  authorBio: 'توسعه‌دهنده و سازنده این بازی. امیدوارم از بازی کنار دوستانتان لذت ببرید!',
+    'بازی آنلاین نقاشی و حدس کلمات فارسی با دوستان! یک نفر نقاشی می‌کشد و بقیه با توجه به راهنماها کلمه را حدس می‌زنند.',
+  authorBio: 'مهدی‌ام! برنامه نویس و علاقه مند به بازی سازی!',
   links: [
     { label: 'گیت‌هاب', url: 'https://github.com/pmahdicheraghi' },
     { label: 'تلگرام', url: 'https://t.me/pmahdicheraghi' },
@@ -71,9 +70,6 @@ export const AboutModal: React.FC<AboutModalProps> = ({ onClose }) => {
             <h3 style={{ fontSize: '1rem', color: '#0f766e', marginBottom: '6px' }}>
               درباره سازنده
             </h3>
-            <p style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1f2937', margin: '0 0 4px 0' }}>
-              {GAME_INFO.authorName}
-            </p>
             <p style={{ fontSize: '0.9rem', color: '#4b5563', lineHeight: 1.6, margin: 0 }}>
               {GAME_INFO.authorBio}
             </p>
