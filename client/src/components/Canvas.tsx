@@ -7,13 +7,14 @@ import { RoughPill } from './rough/RoughPill.js';
 
 const PEN_SIZE = 3;
 const ERASER_SIZE = 18;
+const STREAM_INTERVAL_MS = 100;
 const PALETTE_COLORS = [
   '#000000', // مشکی
   '#4b5563', // خاکستری
   '#ef4444', // قرمز
   '#3b82f6', // آبی
-  '#10b981', // سبز
-  '#f59e0b'  // زرد
+  '#008f60', // سبز
+  '#fffb00'  // زرد
 ];
 
 interface CanvasProps {
@@ -60,6 +61,12 @@ export const Canvas: React.FC<CanvasProps> = ({
   const isDrawingRef = useRef(false);
   const currentStrokeRef = useRef<DrawPoint[]>([]);
   const historyRef = useRef<DrawStroke[]>([]);
+  const pendingPointsRef = useRef<DrawPoint[]>([]);
+  const lastFlushedPointRef = useRef<DrawPoint | null>(null);
+  const hasFlushedRef = useRef(false);
+  const lastFlushTimeRef = useRef(0);
+  const flushTimerRef = useRef<number | null>(null);
+  const activeStyleRef = useRef<{ color: string; size: number }>({ color: '#000000', size: PEN_SIZE });
 
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
   const [selectedColor, setSelectedColor] = useState<string>('#000000');
@@ -218,6 +225,60 @@ export const Canvas: React.FC<CanvasProps> = ({
     };
   };
 
+  const flushStrokeChunk = useCallback(
+    (isFinal: boolean) => {
+      if (flushTimerRef.current !== null) {
+        window.clearTimeout(flushTimerRef.current);
+        flushTimerRef.current = null;
+      }
+
+      const pending = pendingPointsRef.current;
+      const anchor = lastFlushedPointRef.current;
+      const { color, size } = activeStyleRef.current;
+
+      if (pending.length > 0 && anchor) {
+        const chunk: DrawStroke = {
+          points: [anchor, ...pending],
+          color,
+          size
+        };
+        lastFlushedPointRef.current = pending[pending.length - 1];
+        pendingPointsRef.current = [];
+        hasFlushedRef.current = true;
+        lastFlushTimeRef.current = Date.now();
+        onStroke(chunk);
+      } else if (isFinal && !hasFlushedRef.current && anchor) {
+        onStroke({
+          points: [anchor],
+          color,
+          size
+        });
+        hasFlushedRef.current = true;
+      }
+    },
+    [onStroke]
+  );
+
+  // Clear pending streaming timers if drawer role ends or component unmounts
+  useEffect(() => {
+    if (!isDrawer) {
+      isDrawingRef.current = false;
+      currentStrokeRef.current = [];
+      pendingPointsRef.current = [];
+      lastFlushedPointRef.current = null;
+      if (flushTimerRef.current !== null) {
+        window.clearTimeout(flushTimerRef.current);
+        flushTimerRef.current = null;
+      }
+    }
+    return () => {
+      if (flushTimerRef.current !== null) {
+        window.clearTimeout(flushTimerRef.current);
+        flushTimerRef.current = null;
+      }
+    };
+  }, [isDrawer]);
+
   const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawer) return;
 
@@ -230,8 +291,16 @@ export const Canvas: React.FC<CanvasProps> = ({
     const point = getCoordinates(e);
     if (!point) return;
 
+    const color = tool === 'eraser' ? '#ffffff' : selectedColor;
+    const size = tool === 'eraser' ? ERASER_SIZE : PEN_SIZE;
+
     isDrawingRef.current = true;
     currentStrokeRef.current = [point];
+    pendingPointsRef.current = [];
+    lastFlushedPointRef.current = point;
+    hasFlushedRef.current = false;
+    lastFlushTimeRef.current = Date.now();
+    activeStyleRef.current = { color, size };
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -240,8 +309,8 @@ export const Canvas: React.FC<CanvasProps> = ({
 
     const stroke: DrawStroke = {
       points: [point],
-      color: tool === 'eraser' ? '#ffffff' : selectedColor,
-      size: tool === 'eraser' ? ERASER_SIZE : PEN_SIZE
+      color,
+      size
     };
 
     drawStrokeOnCanvas(stroke, ctx, canvas.width, canvas.height);
@@ -261,19 +330,31 @@ export const Canvas: React.FC<CanvasProps> = ({
     if (dx === 0 && dy === 0) return;
 
     strokePoints.push(point);
+    pendingPointsRef.current.push(point);
 
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Draw segment
+    // Draw segment locally
+    const { color, size } = activeStyleRef.current;
     const segmentStroke: DrawStroke = {
       points: [lastPoint, point],
-      color: tool === 'eraser' ? '#ffffff' : selectedColor,
-      size: tool === 'eraser' ? ERASER_SIZE : PEN_SIZE
+      color,
+      size
     };
     drawStrokeOnCanvas(segmentStroke, ctx, canvas.width, canvas.height);
+
+    // Stream stroke chunks at ~25fps so guessers see drawing live
+    const elapsed = Date.now() - lastFlushTimeRef.current;
+    if (elapsed >= STREAM_INTERVAL_MS) {
+      flushStrokeChunk(false);
+    } else if (flushTimerRef.current === null) {
+      flushTimerRef.current = window.setTimeout(() => {
+        flushStrokeChunk(false);
+      }, STREAM_INTERVAL_MS - elapsed);
+    }
   };
 
   const stopDrawing = (e?: React.PointerEvent<HTMLCanvasElement>) => {
@@ -288,16 +369,19 @@ export const Canvas: React.FC<CanvasProps> = ({
     if (!isDrawer || !isDrawingRef.current) return;
     isDrawingRef.current = false;
 
+    flushStrokeChunk(true);
+
     if (currentStrokeRef.current.length > 0) {
-      const fullStroke: DrawStroke = {
+      const { color, size } = activeStyleRef.current;
+      historyRef.current.push({
         points: [...currentStrokeRef.current],
-        color: tool === 'eraser' ? '#ffffff' : selectedColor,
-        size: tool === 'eraser' ? ERASER_SIZE : PEN_SIZE
-      };
-      historyRef.current.push(fullStroke);
-      onStroke(fullStroke);
+        color,
+        size
+      });
       currentStrokeRef.current = [];
     }
+    pendingPointsRef.current = [];
+    lastFlushedPointRef.current = null;
   };
 
   const handleClear = () => {
