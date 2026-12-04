@@ -40,10 +40,13 @@ function cancelPlayerDisconnectTimeout(roomId: string, token: string) {
 function generateRoomId(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let id = '';
-  for (let i = 0; i < 4; i++) {
-    id += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return `FA-${id}`;
+  do {
+    id = '';
+    for (let i = 0; i < 4; i++) {
+      id += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+  } while (rooms.has(id));
+  return id;
 }
 
 function broadcastRoomState(room: Room) {

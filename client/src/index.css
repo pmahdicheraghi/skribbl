@@ -143,6 +143,17 @@ wired-radio-group {
   justify-content: center;
   gap: 10px;
   flex: 1 1 auto;
+  min-width: 0;
+}
+
+.header-word-text {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #2c3e50;
+  padding: 0 8px;
+  white-space: pre-wrap;
+  text-align: center;
+  line-height: 1.3;
 }
 
 .header-left {
@@ -528,14 +539,39 @@ wired-card.game-sidebar-wired {
   }
 
   .header-bar {
-    padding: 3px 10px;
-    height: 42px;
-    flex-wrap: nowrap;
-    gap: 6px;
+    padding: 4px 10px;
+    height: auto;
+    min-height: 40px;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+  }
+
+  .header-brand {
+    order: 1;
+  }
+
+  .header-left {
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  .header-center {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+  }
+
+  .header-word-banner {
+    width: 100%;
+  }
+
+  .header-word-text {
+    font-size: 0.92rem;
+    padding: 0 4px;
   }
 
   .logo {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
   }
 
   .game-meta {

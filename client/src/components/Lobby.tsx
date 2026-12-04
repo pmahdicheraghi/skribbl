@@ -279,7 +279,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   const val = e.target?.value ?? e.detail?.sourceEvent?.target?.value ?? '';
                   setRoomCode(val.toUpperCase());
                 }}
-                placeholder="مثلاً: FA-ABCD"
+                placeholder="مثلاً: ABCD"
                 style={{ width: '100%', textAlign: 'center', display: 'block' }}
                 onKeyDown={(e: any) => {
                   if (e.key === 'Enter') handleJoin();

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSocket } from './hooks/useSocket.js';
+import { useWakeLock } from './hooks/useWakeLock.js';
 import { Lobby } from './components/Lobby.js';
 import { GameView } from './components/GameView.js';
 import { WiredCard, WiredButton } from 'wired-elements-react';
@@ -26,6 +27,9 @@ export const App: React.FC = () => {
 
   const [initialRoomCode, setInitialRoomCode] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+
+  // Keep screen awake while in an active game room
+  useWakeLock(Boolean(roomState?.roomId));
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

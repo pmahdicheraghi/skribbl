@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { RoomPublicState, ChatMessage, DrawStroke } from '../../../shared/types.js';
 import type { Socket } from 'socket.io-client';
 import { WiredCard, WiredButton } from 'wired-elements-react';
@@ -38,6 +38,32 @@ export const GameView: React.FC<GameViewProps> = ({
   onSendMessage
 }) => {
   const [copied, setCopied] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const canFullscreen =
+    typeof document !== 'undefined' &&
+    Boolean(document.documentElement.requestFullscreen) &&
+    !window.matchMedia?.('(display-mode: standalone)').matches;
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore if blocked by browser
+    }
+  };
 
   const currentSocketId = socket?.id;
   const isDrawer = roomState.currentDrawerId === currentSocketId;
@@ -113,26 +139,48 @@ export const GameView: React.FC<GameViewProps> = ({
             strokeWidth={1.6}
             fill="#ffffff"
             notchSize={8}
+            className="header-word-banner"
             style={{ maxWidth: '100%', minWidth: 0, flexShrink: 1 }}
           >
-            <span style={{ fontSize: '1rem', fontWeight: 800, color: '#2c3e50', padding: '0 8px', whiteSpace: 'pre', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <span className="header-word-text">
               {getWordDisplayText()}
             </span>
           </RoughBanner>
+        </div>
 
+        <div className="header-left" style={{ gap: '6px' }}>
           <RoughPill stroke="#d35400" strokeWidth={1.4} fill="#fdf2e9">
-            <span style={{ fontSize: '0.96rem', fontWeight: 800, color: '#d35400', padding: '0 6px', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#d35400', padding: '0 4px', whiteSpace: 'nowrap' }}>
               {roomState.secondsLeft} ثانیه
             </span>
           </RoughPill>
-        </div>
-
-        <div className="header-left">
           <RoughPill stroke="#94a3b8" strokeWidth={1.2} fill="#ffffff">
-            <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#475569', padding: '0 6px', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#475569', padding: '0 4px', whiteSpace: 'nowrap' }}>
               دور {roomState.currentRound}/{roomState.maxRounds}
             </span>
           </RoughPill>
+          {canFullscreen && (
+            <WiredButton
+              elevation={1}
+              onClick={toggleFullscreen}
+              style={{ padding: '2px', display: 'inline-flex', alignItems: 'center' }}
+            >
+              <span
+                title={isFullscreen ? 'خروج از تمام‌صفحه' : 'حالت تمام‌صفحه'}
+                style={{ display: 'flex', alignItems: 'center' }}
+              >
+                {isFullscreen ? (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+                  </svg>
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+                  </svg>
+                )}
+              </span>
+            </WiredButton>
+          )}
         </div>
       </header>
 
@@ -168,6 +216,17 @@ export const GameView: React.FC<GameViewProps> = ({
                   <h2 style={{ marginBottom: '10px', color: '#e67e22', fontSize: '1.5rem' }}>
                     اتاق بازی آماده است!
                   </h2>
+
+                  <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
+                    <RoughPill stroke="#e67e22" strokeWidth={1.5} fill="#fff7ed">
+                      <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#9a3412', padding: '0 6px' }}>
+                        کد اتاق:{' '}
+                        <strong dir="ltr" style={{ fontFamily: 'monospace', letterSpacing: '1px', color: '#ea580c' }}>
+                          {roomState.roomId}
+                        </strong>
+                      </span>
+                    </RoughPill>
+                  </div>
 
                   <RoughBox stroke="#d1d5db" strokeWidth={1.2} fill="#fafaf9" style={{ width: '100%', margin: '14px 0' }}>
                     <div style={{ padding: '10px', textAlign: 'right' }}>
