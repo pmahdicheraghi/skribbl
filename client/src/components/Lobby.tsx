@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { RoomSettings, WordDifficulty } from '../../../shared/types.js';
 import {
   WiredButton,
@@ -12,6 +12,11 @@ import { RoughBox } from './rough/RoughBox.js';
 import { RoughDivider } from './rough/RoughDivider.js';
 import { RoughPill } from './rough/RoughPill.js';
 import { AboutModal, GAME_INFO } from './AboutModal.js';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 interface LobbyProps {
   initialRoomCode?: string;
@@ -44,6 +49,46 @@ export const Lobby: React.FC<LobbyProps> = ({
   const [wordDifficulty, setWordDifficulty] = useState<WordDifficulty>('medium');
   const [loading, setLoading] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [showIosHint, setShowIosHint] = useState(false);
+  const [isIosInstallable, setIsIosInstallable] = useState(false);
+
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    if (isStandalone) return;
+
+    const ua = navigator.userAgent;
+    const isIos = /iPad|iPhone|iPod/.test(ua) || (ua.includes('Mac') && navigator.maxTouchPoints > 1);
+    setIsIosInstallable(isIos);
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setIsIosInstallable(false);
+      setShowIosHint(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setInstallPrompt(null);
+    }
+  };
 
   const handleCreate = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -305,6 +350,8 @@ export const Lobby: React.FC<LobbyProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '10px'
           }}
         >
           <WiredButton
@@ -314,7 +361,53 @@ export const Lobby: React.FC<LobbyProps> = ({
           >
             ℹ️ درباره بازی و سازنده
           </WiredButton>
+
+          {installPrompt && (
+            <WiredButton
+              elevation={1}
+              onClick={handleInstallClick}
+              style={{ fontSize: '0.88rem', color: '#c2410c', fontWeight: 700 }}
+            >
+              📲 نصب برنامه
+            </WiredButton>
+          )}
+
+          {!installPrompt && isIosInstallable && (
+            <WiredButton
+              elevation={1}
+              onClick={() => setShowIosHint((v) => !v)}
+              style={{ fontSize: '0.88rem', color: '#c2410c', fontWeight: 700 }}
+            >
+              📲 نصب روی آیفون
+            </WiredButton>
+          )}
         </div>
+
+        {showIosHint && !installPrompt && isIosInstallable && (
+          <div style={{ marginTop: '12px' }}>
+            <RoughBox
+              stroke="#d97706"
+              strokeWidth={1.5}
+              fill="#fffbeb"
+              fillStyle="solid"
+              style={{ width: '100%' }}
+            >
+              <p
+                style={{
+                  margin: 0,
+                  padding: '8px 12px',
+                  fontSize: '0.84rem',
+                  color: '#92400e',
+                  lineHeight: 1.6,
+                  textAlign: 'center'
+                }}
+              >
+                در سافاری دکمه <strong>Share</strong> را بزنید و گزینه{' '}
+                <strong>Add to Home Screen</strong> را انتخاب کنید.
+              </p>
+            </RoughBox>
+          </div>
+        )}
       </WiredCard>
 
       {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}

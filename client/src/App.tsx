@@ -27,6 +27,20 @@ export const App: React.FC = () => {
 
   const [initialRoomCode, setInitialRoomCode] = useState('');
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
 
   // Keep screen awake while in an active game room
   useWakeLock(Boolean(roomState?.roomId));
@@ -99,9 +113,15 @@ export const App: React.FC = () => {
           gap: '16px'
         }}
       >
-        <WiredCard elevation={3} style={{ textAlign: 'center', padding: '32px' }}>
-          <h2 style={{ color: '#e67e22', marginBottom: '8px' }}>در حال اتصال به سرور...</h2>
-          <p style={{ color: '#666' }}>لطفاً شکیبا باشید.</p>
+        <WiredCard elevation={3} style={{ textAlign: 'center', padding: '32px', maxWidth: '380px', width: '90%' }}>
+          <h2 style={{ color: isOnline ? '#e67e22' : '#dc2626', marginBottom: '8px' }}>
+            {isOnline ? 'در حال اتصال به سرور...' : 'اتصال اینترنت برقرار نیست'}
+          </h2>
+          <p style={{ color: '#666' }}>
+            {isOnline
+              ? 'لطفاً شکیبا باشید.'
+              : 'برای بازی چندنفره به اینترنت متصل شوید.'}
+          </p>
         </WiredCard>
       </div>
     );
