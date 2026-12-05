@@ -1,4 +1,4 @@
-const CACHE_NAME = 'persian-skribbl-v1';
+const CACHE_NAME = 'persian-skribbl-v2';
 
 const PRECACHE_URLS = [
   '/',
@@ -6,7 +6,9 @@ const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/dastnevis.otf',
   '/icons/icon-192.png',
+  '/icons/icon-maskable-192.png',
   '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
   '/icons/apple-touch-icon.png'
 ];
 
